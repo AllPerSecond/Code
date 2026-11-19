@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Журнал аудита (последние 500 событий)</h2>
+<table>
+    <tr><th>Время</th><th>Пользователь</th><th>Действие</th><th>IP</th></tr>
+    {% for log in logs %}
+    <tr>
+        <td>{{ log.timestamp.strftime('%d.%m.%Y %H:%M:%S') }}</td>
+        <td>{{ log.user_id or '—' }}</td>
+        <td>{{ log.action }}</td>
+        <td>{{ log.ip_address }}</td>
+    </tr>
+    {% endfor %}
+</table>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Активные вызовы</h2>
+<a class="btn" href="{{ url_for('create_call') }}">+ Создать вызов</a>
+<table>
+    <thead>
+    <tr>
+        <th>ID</th><th>Описание</th><th>Локация</th><th>Приоритет</th><th>Статус</th><th>Создано</th>
+        {% if current_user.role in ['employee', 'admin'] %}<th>Изменить</th>{% endif %}
+    </tr>
+    </thead>
+    <tbody>
+    {% for call in calls %}
+        <tr>
+            <td>{{ call.id }}</td>
+            <td>{{ call.description }}</td>
+            <td>{{ call.get_location() }}</td>
+            <td>{{ call.priority }}</td>
+            <td>{{ call.status }}</td>
+            <td>{{ call.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
+            {% if current_user.role in ['employee', 'admin'] %}
+            <td>
+                <form method="POST" action="{{ url_for('update_status', call_id=call.id) }}">
+                    {{ csrf_token() }}
+                    <select name="status">
+                        <option value="pending">Ожидает</option>
+                        <option value="en_route">В пути</option>
+                        <option value="arrived">На месте</option>
+                        <option value="closed">Закрыт</option>
+                    </select>
+                    <button type="submit">OK</button>
+                </form>
+            </td>
+            {% endif %}
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

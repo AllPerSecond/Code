@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Новый вызов</h2>
+<form method="POST" novalidate>
+    {{ form.hidden_tag() }}
+    <p>{{ form.description.label }}<br>{{ form.description(rows=5, cols=60) }}</p>
+    <p>{{ form.location.label }} {{ form.location(size=60) }}</p>
+    <p>{{ form.priority.label }} {{ form.priority() }}</p>
+    <p><button type="submit">Отправить вызов</button></p>
+</form>
+{% endblock %}

@@ -1,0 +1,11 @@
+body { font-family: Arial, sans-serif; margin: 0; background: #f4f4f4; }
+header { background: #c00; color: white; padding: 10px 20px; }
+nav a { color: white; margin-right: 15px; text-decoration: none; }
+main { padding: 20px; background: white; margin: 20px; border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; margin-top: 15px; }
+th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+th { background: #eee; }
+.flash { padding: 8px; margin: 8px 0; border-radius: 4px; }
+.flash.success { background: #cfc; }
+.flash.danger { background: #fcc; }
+.btn { display: inline-block; padding: 8px 12px; background: #c00; color: white; text-decoration: none; border-radius: 4px; margin: 10px 0; }
