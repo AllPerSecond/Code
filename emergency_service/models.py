@@ -1,6 +1,7 @@
 from datetime import datetime
 from flask_login import UserMixin
-from extensions import db, bcrypt, cipher_suite, login_manager
+import extensions
+from extensions import db, bcrypt, login_manager
 
 class Role:
     CLIENT = "client"
@@ -24,7 +25,7 @@ class User(db.Model, UserMixin):
         return bcrypt.check_password_hash(self.password_hash, password)
 
     def set_phone(self, phone: str):
-        self.phone_encrypted = cipher_suite.encrypt(phone.encode())
+        self.phone_encrypted = extensions.cipher_suite.encrypt(phone.encode())
 
 class EmergencyCall(db.Model):
     __tablename__ = "emergency_calls"
@@ -37,7 +38,7 @@ class EmergencyCall(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
 
     def set_location(self, location: str):
-        self.location_encrypted = cipher_suite.encrypt(location.encode())
+        self.location_encrypted = extensions.cipher_suite.encrypt(location.encode())
 
 class AuditLog(db.Model):
     __tablename__ = "audit_logs"

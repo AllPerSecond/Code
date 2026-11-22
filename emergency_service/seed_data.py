@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 from dotenv import load_dotenv
 
 from app import create_app
-from extensions import db
+from extensions import db, init_cipher
 from models import User, EmergencyCall, Role
 
 load_dotenv()
@@ -13,6 +13,7 @@ load_dotenv()
 def seed():
     app = create_app()
     with app.app_context():
+        init_cipher(os.getenv("ENCRYPTION_KEY"))
 
         roles_data = [
             ("client1", "client1@example.com", "+79001112233", Role.CLIENT),
