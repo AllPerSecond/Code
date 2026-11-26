@@ -1,7 +1,9 @@
-from datetime import datetime
+from datetime import datetime, timezone, timedelta
 from flask_login import UserMixin
 import extensions
 from extensions import db, bcrypt, login_manager
+
+LOCAL_TZ = timezone(timedelta(hours=3))
 
 class Role:
     CLIENT = "client"
@@ -16,7 +18,7 @@ class User(db.Model, UserMixin):
     password_hash = db.Column(db.String(128), nullable=False)
     phone_encrypted = db.Column(db.LargeBinary, nullable=True)
     role = db.Column(db.String(20), default=Role.CLIENT)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=lambda: datetime.now(LOCAL_TZ))
 
     def set_password(self, password: str):
         self.password_hash = bcrypt.generate_password_hash(password).decode("utf-8")
@@ -34,8 +36,27 @@ class EmergencyCall(db.Model):
     location_encrypted = db.Column(db.LargeBinary, nullable=False)
     status = db.Column(db.String(20), default="pending")
     priority = db.Column(db.String(10), default="normal")
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=lambda: datetime.now(LOCAL_TZ))
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+
+    STATUS_TRANSLATIONS = {
+        "pending": "Ожидает",
+        "en_route": "Бригада в пути",
+        "arrived": "На месте",
+        "closed": "Закрыт"
+    }
+    PRIORITY_TRANSLATIONS = {
+        "normal": "Обычный",
+        "urgent": "Срочный"
+    }
+
+    @property
+    def status_ru(self):
+        return self.STATUS_TRANSLATIONS.get(self.status, self.status)
+
+    @property
+    def priority_ru(self):
+        return self.PRIORITY_TRANSLATIONS.get(self.priority, self.priority)
 
     def set_location(self, location: str):
         self.location_encrypted = extensions.cipher_suite.encrypt(location.encode())
@@ -46,7 +67,7 @@ class AuditLog(db.Model):
     action = db.Column(db.String(255), nullable=False)
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
     ip_address = db.Column(db.String(45))
-    timestamp = db.Column(db.DateTime, default=datetime.utcnow)
+    timestamp = db.Column(db.DateTime, default=lambda: datetime.now(LOCAL_TZ))
 
 @login_manager.user_loader
 def load_user(user_id: str):

@@ -17,6 +17,7 @@ def create_app() -> Flask:
 
     login_manager.login_view = "login"
     login_manager.login_message = "Требуется вход в систему"
+    login_manager.session_protection = "strong"
 
     init_cipher(app.config["ENCRYPTION_KEY"])
     register_routes(app)
@@ -132,9 +133,9 @@ def register_routes(app: Flask):
         return render_template("audit.html", logs=logs)
 
     @app.errorhandler(403)
-    def forbidden(e):
+    def forbidden(_e):
         return render_template("base.html", error="403 — Доступ запрещён"), 403
 
     @app.errorhandler(404)
-    def not_found(e):
+    def not_found(_e):
         return render_template("base.html", error="404 — Не найдено"), 404

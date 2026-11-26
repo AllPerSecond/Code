@@ -15,13 +15,13 @@
             <td>{{ call.id }}</td>
             <td>{{ call.description }}</td>
             <td>{{ call.get_location() }}</td>
-            <td>{{ call.priority }}</td>
-            <td>{{ call.status }}</td>
+            <td>{{ call.priority_ru }}</td>
+            <td>{{ call.status_ru }}</td>
             <td>{{ call.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
             {% if current_user.role in ['employee', 'admin'] %}
             <td>
                 <form method="POST" action="{{ url_for('update_status', call_id=call.id) }}">
-                    {{ csrf_token() }}
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
                     <select name="status">
                         <option value="pending">Ожидает</option>
                         <option value="en_route">В пути</option>
