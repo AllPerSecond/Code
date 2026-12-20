@@ -4,7 +4,8 @@ from flask_login import login_user, logout_user, login_required, current_user
 from config import Config
 from extensions import db, bcrypt, login_manager, csrf, init_cipher
 from models import User, EmergencyCall, AuditLog, Role
-from forms import RegisterForm, LoginForm, CallForm, StatusForm
+from forms import RegisterForm, LoginForm, CallForm, StatusForm, AdminUserForm
+
 
 def create_app() -> Flask:
     app = Flask(__name__)
@@ -27,6 +28,7 @@ def create_app() -> Flask:
 
     return app
 
+
 def log_action(action: str, user_id: int | None = None):
     log = AuditLog(
         action=action,
@@ -35,6 +37,7 @@ def log_action(action: str, user_id: int | None = None):
     )
     db.session.add(log)
     db.session.commit()
+
 
 def role_required(*allowed_roles):
     def decorator(view):
@@ -47,6 +50,7 @@ def role_required(*allowed_roles):
             return view(*args, **kwargs)
         return wrapper
     return decorator
+
 
 def register_routes(app: Flask):
     @app.route("/")
@@ -104,7 +108,11 @@ def register_routes(app: Flask):
     def create_call():
         form = CallForm()
         if form.validate_on_submit():
-            call = EmergencyCall(description=form.description.data, priority=form.priority.data, user_id=current_user.id)
+            call = EmergencyCall(
+                description=form.description.data,
+                priority=form.priority.data,
+                user_id=current_user.id
+            )
             call.set_location(form.location.data)
             db.session.add(call)
             db.session.commit()
@@ -132,10 +140,56 @@ def register_routes(app: Flask):
         logs = AuditLog.query.order_by(AuditLog.timestamp.desc()).limit(500).all()
         return render_template("audit.html", logs=logs)
 
+    @app.route("/admin")
+    @role_required(Role.ADMIN)
+    def admin_panel():
+        users = User.query.order_by(User.id).all()
+        return render_template("admin.html", users=users)
+
+    @app.route("/admin/user/<int:user_id>", methods=["POST"])
+    @role_required(Role.ADMIN)
+    def admin_update_user(user_id: int):
+        user = db.session.get(User, user_id) or abort(404)
+        form = AdminUserForm()
+
+        if form.validate_on_submit():
+            new_role = form.role.data
+
+            # Запрет: админ не может менять свою роль
+            if user.id == current_user.id and new_role != user.role:
+                flash("Вы не можете изменить свою роль", "danger")
+                return redirect(url_for("admin_panel"))
+
+            # Запрет: нельзя назначать новых администраторов
+            if new_role == Role.ADMIN and user.role != Role.ADMIN:
+                flash("Назначение новых администраторов запрещено", "danger")
+                return redirect(url_for("admin_panel"))
+
+            old_role = user.role
+            user.role = new_role
+
+            # Сбрасываем пароль ТОЛЬКО если поле реально заполнено
+            new_pw = (form.new_password.data or "").strip()
+            if new_pw:
+                user.set_password(new_pw)
+                log_action(f"ADMIN_RESET_PASSWORD user_id={user.id}", current_user.id)
+
+            user.set_phone(form.phone.data)
+            db.session.commit()
+            log_action(
+                f"ADMIN_UPDATE_USER id={user.id}: role {old_role}->{user.role}",
+                current_user.id
+            )
+            flash("Пользователь обновлён", "success")
+        else:
+            flash("Ошибка валидации: телефон должен быть только из цифр (10–15)", "danger")
+
+        return redirect(url_for("admin_panel"))
+
     @app.errorhandler(403)
-    def forbidden(_e):
+    def forbidden(e):
         return render_template("base.html", error="403 — Доступ запрещён"), 403
 
     @app.errorhandler(404)
-    def not_found(_e):
+    def not_found(e):
         return render_template("base.html", error="404 — Не найдено"), 404

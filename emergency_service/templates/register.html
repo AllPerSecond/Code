@@ -14,6 +14,7 @@
     </p>
     <p>
         {{ form.phone.label }}<br>{{ form.phone(size=32) }}
+        <small style="color: gray;">(Пример: +79001112233, 79001112233 или 89001112233)</small>
         {% for error in form.phone.errors %}<br><span style="color: red; font-size: 0.9em;">[{{ error }}]</span>{% endfor %}
     </p>
     <p>
